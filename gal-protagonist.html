@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一段未知的GAL人生 · 测试</title>
+  <meta name="description" content="一段未知的GAL人生 — 以主人公的身份，走进一段不知道结局的故事；这段人生会在哪里展开、出自哪部作品，要到最后才揭晓（测试版）" />
+  <meta name="theme-color" content="#f7f8fc" />
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="css/gal-protagonist.css" />
+  <link rel="icon" href="assets/images/avatar.jpg" />
+</head>
+<body class="page-proto">
+  <div class="proto-bg" aria-hidden="true"></div>
+
+  <div class="proto-testbar" role="note"><strong class="proto-testbar__badge">测试</strong><span>测试页面，内容与玩法仍在调整</span></div>
+
+  <main class="proto-main">
+    <nav class="proto-topnav" aria-label="页面导航">
+      <a class="proto-topnav__btn" id="proto-home" href="index.html">← 返回首页</a>
+      <span class="proto-topnav__seed" id="proto-seed" hidden></span>
+    </nav>
+
+    <!-- 开局 -->
+    <section class="proto-panel proto-intro" id="proto-intro">
+      <p class="proto-eyebrow">Unknown GAL Life</p>
+      <h1 class="proto-title">一段未知的GAL人生</h1>
+      <p class="proto-lead">故事从哪一页开始，会遇见谁，走向怎样的结局——在你做出选择之前，一切都还没有答案。</p>
+      <ul class="proto-rules">
+        <li>你是这段故事的主人公。每开一局，都会随机走进一段未知的人生。</li>
+        <li>身边的人只以身份相称，他们是谁，要到结局才知道。</li>
+        <li>每一个关键的选择，都由你来决定。</li>
+      </ul>
+      <div class="proto-actions proto-actions--stack">
+        <button type="button" class="proto-btn proto-btn--primary" id="proto-start">开始这段人生</button>
+        <button type="button" class="proto-btn" id="proto-resume" hidden>继续上次的进度</button>
+      </div>
+      <form class="proto-seedform" id="proto-seedform">
+        <label for="proto-seed-input">输入种子，重温同一段人生</label>
+        <div class="proto-seedform__row">
+          <input id="proto-seed-input" name="seed" maxlength="12" autocomplete="off" spellcheck="false" placeholder="例如 7KQ2M" />
+          <button type="submit" class="proto-btn proto-btn--small">开始</button>
+        </div>
+        <p class="proto-seedform__hint">同一个种子，总会走进同一段故事，拥有同样的身份与性格。</p>
+      </form>
+    </section>
+
+    <!-- 进行中 -->
+    <section class="proto-panel proto-play" id="proto-play" hidden>
+      <div class="proto-progress">
+        <span class="proto-progress__label" id="proto-progress-text"></span>
+        <div class="proto-progress__track" aria-hidden="true"><i id="proto-progress-fill"></i></div>
+      </div>
+      <div class="proto-status" id="proto-status" aria-label="当前状态"></div>
+
+      <article class="proto-card" id="proto-card" aria-live="polite">
+        <header class="proto-card__head">
+          <span class="proto-card__time" id="proto-time"></span>
+          <span class="proto-card__kind" id="proto-kind"></span>
+        </header>
+        <p class="proto-card__text" id="proto-text"></p>
+        <p class="proto-card__result" id="proto-result" hidden></p>
+        <div class="proto-choices" id="proto-choices"></div>
+        <div class="proto-actions" id="proto-next-wrap" hidden>
+          <button type="button" class="proto-btn proto-btn--primary" id="proto-next">继续</button>
+        </div>
+      </article>
+      <p class="proto-quit"><button type="button" class="proto-linkbtn" id="proto-quit">结束这段人生，回到开头</button></p>
+    </section>
+
+    <!-- 结算 -->
+    <section class="proto-panel proto-ending" id="proto-ending" hidden aria-live="polite">
+      <p class="proto-eyebrow" id="proto-ending-kind"></p>
+      <h2 class="proto-ending__title" id="proto-ending-title"></h2>
+      <p class="proto-ending__text" id="proto-ending-text"></p>
+      <p class="proto-ending__epitaph" id="proto-ending-epitaph"></p>
+
+      <div class="proto-ending__stats" id="proto-ending-stats"></div>
+
+      <details class="proto-log">
+        <summary>回顾一路走来的选择</summary>
+        <ol id="proto-log-list"></ol>
+      </details>
+
+      <div class="proto-reveal" id="proto-reveal">
+        <button type="button" class="proto-btn proto-btn--primary" id="proto-reveal-btn">揭晓：这是哪部作品的故事</button>
+        <div class="proto-reveal__card" id="proto-reveal-card" hidden>
+          <p class="proto-reveal__label">这段人生，来自</p>
+          <p class="proto-reveal__title" id="proto-reveal-title"></p>
+          <p class="proto-reveal__note" id="proto-reveal-note"></p>
+        </div>
+      </div>
+
+      <div class="proto-actions">
+        <button type="button" class="proto-btn proto-btn--primary" id="proto-again">再体验一段人生</button>
+        <button type="button" class="proto-btn" id="proto-copy-seed">复制本段人生的种子</button>
+        <a class="proto-btn" id="proto-home2" href="index.html">返回主页</a>
+      </div>
+      <p class="proto-toast" id="proto-toast" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="proto-footer">
+    <p>测试页面 · 剧情经大幅删减后重新编写，与原作官方无关</p>
+  </footer>
+
+  <script src="js/gal-protagonist-data.js"></script>
+  <script src="js/gal-protagonist.js"></script>
+</body>
+</html>
