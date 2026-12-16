@@ -46,11 +46,13 @@
     };
   }
   function randomSeed() {
-    var out = "";
+    var keys = [];
+    DATA.stories.forEach(function (s) { if (s.seedKey) keys.push(s.seedKey); });
     var buf = new Uint32Array(5);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
     else for (var k = 0; k < 5; k++) buf[k] = Math.floor(Math.random() * 4294967296);
-    for (var i = 0; i < 5; i++) out += SEED_CHARS[buf[i] % SEED_CHARS.length];
+    var out = keys.length ? keys[buf[0] % keys.length] : SEED_CHARS[buf[0] % SEED_CHARS.length];
+    for (var i = 1; i < 5; i++) out += SEED_CHARS[buf[i] % SEED_CHARS.length];
     return out;
   }
   function normalizeSeed(s) {
@@ -62,11 +64,22 @@
     for (var i = 0; i < DATA.stories.length; i++) if (DATA.stories[i].id === id) return DATA.stories[i];
     return DATA.stories[0];
   }
+  /* 种子首字母 = 该段时光的 seedKey，保证已发布的种子永远指向同一段故事 */
+  function storyBySeed(seed) {
+    var first = String(seed || "").charAt(0).toUpperCase();
+    for (var i = 0; i < DATA.stories.length; i++) {
+      if (DATA.stories[i].seedKey === first) return DATA.stories[i];
+    }
+    var srng = mulberry32(hashSeed(seed));
+    return DATA.stories[Math.floor(srng() * DATA.stories.length)];
+  }
   function clamp(v, max) { return Math.max(0, Math.min(max, v)); }
 
   function newState(seed) {
     var rng = mulberry32(hashSeed(seed));
-    var story = DATA.stories[Math.floor(rng() * DATA.stories.length)];
+    var story = storyBySeed(seed);
+    /* 旧版第一次随机数用于选故事，这里同样消耗一次，保证老种子的身份/性格不变 */
+    rng();
     var identity = story.identities[Math.floor(rng() * story.identities.length)];
     var trait = story.traits[Math.floor(rng() * story.traits.length)];
     var s = {
