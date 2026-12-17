@@ -1,10 +1,21 @@
-/* 一段未知的GAL人生 — 引擎（测试版） */
+/* 一段未知的GAL人生 — 引擎（女主视角·测试版）
+ * 与正篇引擎的差别：每部作品有 1–3 位“她”（story.heroines），
+ * 每位“她”有独立的人物表、事件与结局；种子先定作品，再定“她”与性格。
+ */
 (function () {
   "use strict";
 
   var DATA = window.GalProtagonistData;
-  var SAVE_KEY = "gal-protagonist:save:v1";
+  var SAVE_KEY = "gal-protagonist:save:v2";
   var SEED_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  /* 把作品级的数值上限挂到每位“她”身上，后续一律按 route 取内容 */
+  DATA.stories.forEach(function (story) {
+    story.heroines.forEach(function (h) {
+      h.energyMax = story.energyMax;
+      h.statMax = story.statMax;
+    });
+  });
 
   var $ = function (id) { return document.getElementById(id); };
   var el = {
@@ -64,7 +75,7 @@
     for (var i = 0; i < DATA.stories.length; i++) if (DATA.stories[i].id === id) return DATA.stories[i];
     return DATA.stories[0];
   }
-  /* 种子首字母 = 该段时光的 seedKey，保证已发布的种子永远指向同一段故事 */
+  /* 种子首字母 = 作品 seedKey；余下部分决定成为哪位“她”与性格 */
   function storyBySeed(seed) {
     var first = String(seed || "").charAt(0).toUpperCase();
     for (var i = 0; i < DATA.stories.length; i++) {
@@ -73,35 +84,42 @@
     var srng = mulberry32(hashSeed(seed));
     return DATA.stories[Math.floor(srng() * DATA.stories.length)];
   }
+  function routeOf(story, heroineId) {
+    for (var i = 0; i < story.heroines.length; i++) if (story.heroines[i].id === heroineId) return story.heroines[i];
+    return story.heroines[0];
+  }
+  function traitByName(story, name) {
+    for (var i = 0; i < story.traits.length; i++) if (story.traits[i].name === name) return story.traits[i];
+    return null;
+  }
   function clamp(v, max) { return Math.max(0, Math.min(max, v)); }
 
   function newState(seed) {
     var rng = mulberry32(hashSeed(seed));
     var story = storyBySeed(seed);
-    /* 旧版第一次随机数用于选故事，这里同样消耗一次，保证老种子的身份/性格不变 */
+    /* 第一次随机数沿用正篇的消耗顺序，保持“同种子同结果”的约定 */
     rng();
-    var identity = story.identities[Math.floor(rng() * story.identities.length)];
+    var heroine = story.heroines[Math.floor(rng() * story.heroines.length)];
     var trait = story.traits[Math.floor(rng() * story.traits.length)];
     var s = {
-      seed: seed, storyId: story.id,
-      identity: identity.name, trait: trait.name,
+      seed: seed, storyId: story.id, heroineId: heroine.id,
+      identity: heroine.name, trait: trait.name,
       phase: "intro", idx: -1, pending: null,
       energy: 6,
       p: {}, flags: {}, log: [], endingId: null, revealed: false,
     };
-    story.people.forEach(function (pp) { s.p[pp.key] = { a: 2, u: 1 }; });
-    applyFx(s, story, identity.fx);
-    applyFx(s, story, trait.fx);
+    heroine.people.forEach(function (pp) { s.p[pp.key] = { a: 2, u: 1 }; });
+    applyFx(s, heroine, heroine.fx);
+    applyFx(s, heroine, trait.fx);
     return s;
   }
 
-  var LABEL = {};
-  function labelOf(story, key) {
-    for (var i = 0; i < story.people.length; i++) if (story.people[i].key === key) return story.people[i].short;
+  function labelOf(route, key) {
+    for (var i = 0; i < route.people.length; i++) if (route.people[i].key === key) return route.people[i].short;
     return key;
   }
 
-  function applyFx(s, story, fx) {
+  function applyFx(s, route, fx) {
     var deltas = [];
     if (!fx) return deltas;
     Object.keys(fx).forEach(function (k) {
@@ -109,7 +127,7 @@
       if (!v) return;
       if (k === "energy") {
         var before = s.energy;
-        s.energy = clamp(s.energy + v, story.energyMax);
+        s.energy = clamp(s.energy + v, route.energyMax);
         if (s.energy !== before) deltas.push({ text: "体力 " + signed(s.energy - before), up: v > 0 });
         return;
       }
@@ -118,9 +136,9 @@
       if (!person) return;
       var field = parts[1] === "u" ? "u" : "a";
       var b = person[field];
-      person[field] = clamp(b + v, story.statMax);
+      person[field] = clamp(b + v, route.statMax);
       if (person[field] !== b) {
-        deltas.push({ text: labelOf(story, parts[0]) + (field === "u" ? " 了解 " : " 亲近 ") + signed(person[field] - b), up: v > 0 });
+        deltas.push({ text: labelOf(route, parts[0]) + (field === "u" ? " 了解 " : " 亲近 ") + signed(person[field] - b), up: v > 0 });
       }
     });
     return deltas;
@@ -131,23 +149,23 @@
     return !!(choice.lock && !choice.lock.need(s));
   }
 
-  function nextEventIndex(s, story, from) {
-    for (var i = from; i < story.events.length; i++) {
-      var ev = story.events[i];
+  function nextEventIndex(s, route, from) {
+    for (var i = from; i < route.events.length; i++) {
+      var ev = route.events[i];
       if (!ev.require || ev.require(s)) return i;
     }
-    return story.events.length;
+    return route.events.length;
   }
 
-  function pickEnding(s, story) {
-    for (var i = 0; i < story.endings.length; i++) {
-      if (story.endings[i].when(s)) return story.endings[i];
+  function pickEnding(s, route) {
+    for (var i = 0; i < route.endings.length; i++) {
+      if (route.endings[i].when(s)) return route.endings[i];
     }
-    return story.endings[story.endings.length - 1];
+    return route.endings[route.endings.length - 1];
   }
-  function endingById(story, id) {
-    for (var i = 0; i < story.endings.length; i++) if (story.endings[i].id === id) return story.endings[i];
-    return pickEnding(state, story);
+  function endingById(route, id) {
+    for (var i = 0; i < route.endings.length; i++) if (route.endings[i].id === id) return route.endings[i];
+    return route.endings[route.endings.length - 1];
   }
 
   /* ---------- 存档 ---------- */
@@ -159,7 +177,7 @@
       var raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       var s = JSON.parse(raw);
-      if (!s || !s.storyId || !s.p) return null;
+      if (!s || !s.storyId || !s.heroineId || !s.p) return null;
       return s;
     } catch (e) { return null; }
   }
@@ -186,21 +204,13 @@
     show("intro");
   }
 
-  function renderStatus(story) {
-    var html = "";
-    html += statHtml("体力", state.energy, story.energyMax, "energy");
-    story.people.forEach(function (pp) {
-      var v = state.p[pp.key];
-      html += statHtml(pp.short || pp.label, v.a, story.statMax, pp.tone, "亲近 " + v.a + (pp.understand ? " · 了解 " + v.u : ""), true, pp);
-    });
-    el.status.innerHTML = html;
-  }
   function esc(t) {
     return String(t).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function statHtml(name, val, max, tone, sub, isPerson) {
+
+  function statHtml(name, val, max, tone, sub) {
     var pct = Math.round((val / max) * 100);
     return '<div class="proto-stat">' +
       '<div class="proto-stat__row"><span class="proto-stat__name">' + esc(name) + '</span>' +
@@ -210,42 +220,45 @@
       '</div>';
   }
 
-  function renderOpening(story) {
-    var total = story.events.length;
+  function renderStatus(route) {
+    var html = "";
+    html += statHtml("体力", state.energy, route.energyMax, "energy");
+    route.people.forEach(function (pp) {
+      var v = state.p[pp.key];
+      html += statHtml(pp.short || pp.label, v.a, route.statMax, pp.tone, "亲近 " + v.a + (pp.understand ? " · 了解 " + v.u : ""), true);
+    });
+    el.status.innerHTML = html;
+  }
+
+  function renderOpening(story, route) {
     el.progressText.textContent = "开场";
     el.progressFill.style.width = "0%";
-    renderStatus(story);
-    el.time.textContent = story.events[0].time.split(" · ")[0];
+    renderStatus(route);
+    el.time.textContent = route.events[0].time.split(" · ")[0];
     el.kind.textContent = "开场";
-    var idObj = findByName(story.identities, state.identity);
-    var trObj = findByName(story.traits, state.trait);
-    el.text.textContent = story.intro.setting + "\n" + story.intro.role + "\n" + story.intro.cast +
-      "\n\n你的身份：" + state.identity + (idObj ? "。" + idObj.desc : "") +
-      "\n你的性格：" + state.trait + (trObj ? "。" + trObj.desc : "");
+    var trObj = traitByName(story, state.trait);
+    el.text.textContent = "本次的你：" + state.identity +
+      "\n\n" + route.intro.setting + "\n" + route.intro.role + "\n" + route.intro.cast +
+      "\n\n你的性格：" + state.trait + (trObj ? "。" + trObj.desc : "");
     el.result.hidden = true;
     el.choices.innerHTML = "";
     el.nextWrap.hidden = false;
     el.next.textContent = "开始";
-    void total;
-  }
-  function findByName(arr, name) {
-    for (var i = 0; i < arr.length; i++) if (arr[i].name === name) return arr[i];
-    return null;
   }
 
-  function renderEvent(story) {
-    var ev = story.events[state.idx];
-    var total = story.events.length;
+  function renderEvent(story, route) {
+    var ev = route.events[state.idx];
+    var total = route.events.length;
     el.progressText.textContent = (state.idx + 1) + " / " + total;
     el.progressFill.style.width = Math.round((state.idx / total) * 100) + "%";
-    renderStatus(story);
+    renderStatus(route);
     el.time.textContent = ev.time;
     el.kind.textContent = ev.kind || "日常";
     el.text.textContent = ev.text;
     el.next.textContent = "继续";
 
     if (state.pending) {
-      renderPending(story, ev);
+      renderPending(route, ev);
       return;
     }
     el.result.hidden = true;
@@ -266,7 +279,7 @@
     });
   }
 
-  function renderPending(story, ev) {
+  function renderPending(route, ev) {
     var p = state.pending;
     el.choices.innerHTML = "";
     el.result.hidden = false;
@@ -275,22 +288,22 @@
     }).join("");
     el.result.innerHTML = esc(p.note || "") + (chips ? '<span class="proto-card__delta">' + chips + '</span>' : "");
     el.nextWrap.hidden = false;
-    var isLast = nextEventIndex(state, story, state.idx + 1) >= story.events.length;
+    var isLast = nextEventIndex(state, route, state.idx + 1) >= route.events.length;
     el.next.textContent = isLast ? "看看结局" : "继续";
   }
 
-  function renderEnding(story) {
-    var end = endingById(story, state.endingId);
+  function renderEnding(story, route) {
+    var end = endingById(route, state.endingId);
     el.progressFill.style.width = "100%";
     el.endKind.textContent = end.kind || "结局";
     el.endTitle.textContent = end.title;
     el.endText.textContent = end.text;
     el.endEpitaph.textContent = end.epitaph || "";
-    var html = endStat("体力", state.energy, story.energyMax, "energy");
-    story.people.forEach(function (pp) {
+    var html = endStat("体力", state.energy, route.energyMax, "energy");
+    route.people.forEach(function (pp) {
       var v = state.p[pp.key];
-      html += endStat(pp.label + " · 亲近", v.a, story.statMax, pp.tone);
-      if (pp.understand) html += endStat(pp.label + " · 了解", v.u, story.statMax, pp.tone);
+      html += endStat(pp.short + " · 亲近", v.a, route.statMax, pp.tone);
+      if (pp.understand) html += endStat(pp.short + " · 了解", v.u, route.statMax, pp.tone);
     });
     el.endStats.innerHTML = html;
     el.logList.innerHTML = state.log.map(function (l) {
@@ -317,12 +330,17 @@
       '<span>' + val + '</span></div>';
   }
 
+  function currentRoute() {
+    var story = storyById(state.storyId);
+    return { story: story, route: routeOf(story, state.heroineId) };
+  }
+
   function render() {
     if (!state) return renderIntro();
-    var story = storyById(state.storyId);
-    if (state.phase === "opening") { show("play"); renderOpening(story); }
-    else if (state.phase === "event") { show("play"); renderEvent(story); }
-    else if (state.phase === "ending") { renderEnding(story); }
+    var ctx = currentRoute();
+    if (state.phase === "opening") { show("play"); renderOpening(ctx.story, ctx.route); }
+    else if (state.phase === "event") { show("play"); renderEvent(ctx.story, ctx.route); }
+    else if (state.phase === "ending") { renderEnding(ctx.story, ctx.route); }
     else renderIntro();
   }
 
@@ -336,29 +354,29 @@
   }
 
   function choose(i) {
-    var story = storyById(state.storyId);
-    var ev = story.events[state.idx];
+    var ctx = currentRoute();
+    var ev = ctx.route.events[state.idx];
     var c = ev.choices[i];
     if (!c || isLocked(c, state) || state.pending) return;
-    var deltas = applyFx(state, story, c.fx);
+    var deltas = applyFx(state, ctx.route, c.fx);
     if (c.set) Object.keys(c.set).forEach(function (k) { state.flags[k] = c.set[k]; });
     state.log.push({ time: ev.time, choice: c.text });
     state.pending = { note: c.note, deltas: deltas };
     save();
-    renderEvent(story);
+    renderEvent(ctx.story, ctx.route);
   }
 
   function advance() {
-    var story = storyById(state.storyId);
+    var ctx = currentRoute();
     if (state.phase === "opening") {
-      state.idx = nextEventIndex(state, story, 0);
+      state.idx = nextEventIndex(state, ctx.route, 0);
       state.phase = "event";
     } else if (state.phase === "event") {
       if (!state.pending) return;
       state.pending = null;
-      var n = nextEventIndex(state, story, state.idx + 1);
-      if (n >= story.events.length) {
-        state.endingId = pickEnding(state, story).id;
+      var n = nextEventIndex(state, ctx.route, state.idx + 1);
+      if (n >= ctx.route.events.length) {
+        state.endingId = pickEnding(state, ctx.route).id;
         state.phase = "ending";
       } else {
         state.idx = n;
@@ -372,7 +390,8 @@
     if (!state || state.phase !== "ending") return;
     state.revealed = true;
     save();
-    renderEnding(storyById(state.storyId));
+    var ctx = currentRoute();
+    renderEnding(ctx.story, ctx.route);
   }
 
   function quit() {
@@ -405,10 +424,11 @@
     if (!saved) return;
     state = saved;
     var story = storyById(state.storyId);
-    /* 事件缩短后，旧存档可能停在已经不存在的事件上，直接进入结局，避免页面出错 */
-    if (story && state.phase === "event" && (typeof state.idx !== "number" || state.idx < 0 || state.idx >= story.events.length)) {
+    var route = routeOf(story, state.heroineId);
+    /* 事件数变化后，旧存档若停在不存在的事件上，直接进入结局 */
+    if (route && state.phase === "event" && (typeof state.idx !== "number" || state.idx < 0 || state.idx >= route.events.length)) {
       state.pending = null;
-      if (!state.endingId) state.endingId = pickEnding(state, story).id;
+      if (!state.endingId) state.endingId = pickEnding(state, route).id;
       state.phase = "ending";
       save();
     }
@@ -424,6 +444,14 @@
   el.quit.addEventListener("click", quit);
   el.revealBtn.addEventListener("click", reveal);
   el.copySeed.addEventListener("click", copySeed);
+
+  /* 试做说明里的示例种子：点一下直接代入 */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-trial-seed]"), function (btn) {
+    btn.addEventListener("click", function () {
+      el.seedInput.value = btn.getAttribute("data-trial-seed");
+      startGame(el.seedInput.value);
+    });
+  });
 
   document.addEventListener("keydown", function (e) {
     if (!state || state.phase !== "event" || el.play.hidden) return;
@@ -443,11 +471,13 @@
   window.GalProtagonist = {
     getState: function () { return state ? JSON.parse(JSON.stringify(state)) : null; },
     start: startGame,
+    setState: function (s) { state = s; save(); render(); },
+    endingTitles: function () {
+      if (!state) return [];
+      var ctx = currentRoute();
+      return ctx.route.endings.map(function (e) { return { id: e.id, title: e.title }; });
+    },
   };
 
-  var saved = load();
-  if (saved && saved.phase !== "intro") {
-    state = null;
-  }
   renderIntro();
 })();

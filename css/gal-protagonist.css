@@ -418,7 +418,7 @@ button, input { font: inherit; color: inherit; }
 
 .proto-endstat {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) auto;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1.5fr) auto;
   align-items: center;
   gap: 10px;
   font-size: 13.5px;
@@ -522,3 +522,30 @@ button, input { font: inherit; color: inherit; }
 
 /* 状态卡里的人物称呼完整显示，不再截断 */
 .proto-stat__name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; }
+
+/* ---------- 女主视角试做：试做说明 ---------- */
+.proto-trial {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--gp-line);
+  font-size: 13.5px;
+  color: var(--gp-ink-soft);
+  line-height: 1.75;
+}
+.proto-trial summary { cursor: pointer; color: var(--gp-lavender-deep); font-size: 14px; }
+.proto-trial p { margin-top: 8px; }
+.proto-trial__seeds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.proto-seedchip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gp-border);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--gp-ink);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.proto-seedchip:hover { border-color: rgba(232, 90, 148, 0.5); background: #fff; }
+.proto-seedchip:focus-visible { outline: 2px solid var(--gp-lavender); outline-offset: 2px; }
+.proto-trial__note { font-size: 12.5px; color: var(--gp-ink-faint); }
