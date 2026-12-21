@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>一段未知的GAL人生 · 测试</title>
-  <meta name="description" content="一段未知的GAL人生 — 以原作女主角之一的身份，看着故事里的那个少年如何行动，偶尔由你来选择；这是哪部作品，要到最后才揭晓（测试版）" />
+  <meta name="description" content="一段未知的GAL人生 — 以原作女主角之一的身份，过一段被大幅省略的日常；身边的人只以身份相称，这是哪部作品，要到最后才揭晓（测试版）" />
   <meta name="theme-color" content="#f7f8fc" />
   <meta name="robots" content="noindex" />
   <link rel="stylesheet" href="css/gal-protagonist.css" />
@@ -21,14 +21,13 @@
       <span class="proto-topnav__seed" id="proto-seed" hidden></span>
     </nav>
 
-    <!-- 开局 -->
     <section class="proto-panel proto-intro" id="proto-intro">
       <p class="proto-eyebrow">Unknown GAL Life</p>
       <h1 class="proto-title">一段未知的GAL人生</h1>
       <p class="proto-lead">故事从哪一页开始，会遇见谁，走向怎样的结局——在你做出选择之前，一切都还没有答案。</p>
       <ul class="proto-rules">
         <li>你是这段故事里的“她”——原作里的某一位女主角，用她的眼睛看，由她来做选择。</li>
-        <li>那个少年会照他原本的样子行动；你可以靠近他、了解他，也可以只远远看着。</li>
+        <li>岛上、镇上、学校里会发生各种小事；你可以靠近某个人，也可以只顾自己的日常。</li>
         <li>剧情会大幅省略；身边的人只以身份相称，这是哪部作品，要到结局之后才揭晓。</li>
       </ul>
       <div class="proto-actions proto-actions--stack">
@@ -41,12 +40,12 @@
           <input id="proto-seed-input" name="seed" maxlength="12" autocomplete="off" spellcheck="false" placeholder="例如 E7KQ2" />
           <button type="submit" class="proto-btn proto-btn--small">开始</button>
         </div>
-        <p class="proto-seedform__hint">同一个种子，总会走进同一段故事，成为同一位“她”，拥有同样的性格。</p>
+        <p class="proto-seedform__hint">同一个种子，总会走进同一段故事，成为同一位“她”。</p>
       </form>
 
       <details class="proto-trial">
         <summary>试玩说明（11 部作品 / 23 位“她”）</summary>
-        <p>全部 11 部作品都已改为女主视角：每部有 1–3 位“她”，都是原作里的女主角。每位“她”各有 6 个事件、5 个结局；同一部作品里的几位“她”，看到的是同一个少年的同一段故事，只是站的位置不同。</p>
+        <p>全部 11 部作品都是女主视角：每部有 1–3 位“她”，都是原作里的女主角。每位“她”各有 6 个事件、5 个结局；同一部作品里的几位“她”，各自过着自己的日子，偶尔会在同一座岛、同一所学校里擦肩而过。</p>
         <p>种子首字母对应作品（每部作品一个字母，顺序不公开）。点下面的种子可以直接进入：</p>
         <div class="proto-trial__seeds">
           <button type="button" class="proto-seedchip" data-trial-seed="EAAX">种子 EAAX</button>
@@ -60,13 +59,12 @@
       </details>
     </section>
 
-    <!-- 进行中 -->
     <section class="proto-panel proto-play" id="proto-play" hidden>
       <div class="proto-progress">
         <span class="proto-progress__label" id="proto-progress-text"></span>
         <div class="proto-progress__track" aria-hidden="true"><i id="proto-progress-fill"></i></div>
       </div>
-      <div class="proto-status" id="proto-status" aria-label="当前状态"></div>
+      <div class="proto-status" id="proto-status" aria-label="当前状态" hidden></div>
 
       <article class="proto-card" id="proto-card" aria-live="polite">
         <header class="proto-card__head">
@@ -80,17 +78,15 @@
           <button type="button" class="proto-btn proto-btn--primary" id="proto-next">继续</button>
         </div>
       </article>
-      <p class="proto-quit"><button type="button" class="proto-linkbtn" id="proto-quit">结束这段人生，回到开头</button></p>
+      <button type="button" class="proto-quit" id="proto-quit">结束这段人生，回到开头</button>
     </section>
 
-    <!-- 结算 -->
-    <section class="proto-panel proto-ending" id="proto-ending" hidden aria-live="polite">
-      <p class="proto-eyebrow" id="proto-ending-kind"></p>
+    <section class="proto-panel proto-ending" id="proto-ending" hidden>
+      <p class="proto-ending__kind" id="proto-ending-kind"></p>
       <h2 class="proto-ending__title" id="proto-ending-title"></h2>
       <p class="proto-ending__text" id="proto-ending-text"></p>
       <p class="proto-ending__epitaph" id="proto-ending-epitaph"></p>
-
-      <div class="proto-ending__stats" id="proto-ending-stats"></div>
+      <div class="proto-ending__stats" id="proto-ending-stats" hidden></div>
 
       <details class="proto-log">
         <summary>回顾一路走来的选择</summary>
